@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista de Vistoria</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body { 
+    font-family: 'Inter', sans-serif; 
+    background: #FFFFFF;
+    padding-top: 0;
+    transition: padding-top 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.modal-active {
+    padding-top: 160px;
+}
+
+@media (max-width: 640px) {
+    body.modal-active {
+        padding-top: 150px;
+    }
+}
+
+.car-btn {
+    transition: all 0.12s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    border-width: 2.5px;
+    border-radius: 8px;
+    padding: 10px 6px;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 56px;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.car-btn:active { transform: scale(0.97); }
+.car-btn.feito {
+    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    color: white;
+    border-color: #15803d;
+    box-shadow: 0 3px 10px rgba(22, 163, 74, 0.3);
+}
+.car-btn.pendente {
+    background: white;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+.car-btn.pendente:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+}
+.car-btn.feito:hover {
+    background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+}
+
+.cars-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 400px) {
+    .cars-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    .car-btn {
+        font-size: 13px;
+        min-height: 50px;
+        padding: 8px 5px;
+    }
+}
+
+@media (min-width: 768px) {
+    .cars-grid {
+        gap: 12px;
+    }
+    .car-btn {
+        font-size: 16px;
+        min-height: 58px;
+    }
+}
+
+.columns-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+@media (max-width: 640px) {
+    .columns-container {
+        gap: 16px;
+    }
+}
+
+.column-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.column-title {
+    font-weight: 800;
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 2px solid;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+.filter-btn.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+}
+.filter-btn:not(.active) {
+    background: white;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+.filter-btn:not(.active):hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+@keyframes checkPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+.car-btn.feito i {
+    animation: checkPop 0.2s ease;
+    font-size: 12px;
+    margin-right: 3px;
+}
+
+@keyframes slideDownRight {
+    from { 
+        opacity: 0; 
+        transform: translateX(100%);
+    }
+    to { 
+        opacity: 1; 
+        transform: translateX(0);
+    }
+}
+@keyframes backdropFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.top-toast {
+    position: fixed;
+    top: 80px;
+    right: 12px;
+    z-index: 50;
+    animation: slideDownRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    border-radius: 16px;
+    max-width: calc(100vw - 24px);
+    width: auto;
+}
+
+@media (max-width: 640px) {
+    .top-toast {
+        top: 60px;
+        right: 8px;
+        left: 8px;
+        max-width: none;
+    }
+}
+
+.modal-content {
+    animation: slideDownRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-backdrop {
+    animation: backdropFadeIn 0.2s ease;
+}
+
+html, body {
+    overflow-x: hidden;
+}
+
+.hidden-car {
+    display: none !important;
+}
+
+.reset-container {
+    margin-top: 100px;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+    .reset-container {
+        margin-top: 80px;
+    }
+}
+</style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-7xl mx-auto p-2 sm:p-3">
+    <!-- HEADER -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-4 mb-3">
+        <!-- Título e Autor -->
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-clipboard-check text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-extrabold text-slate-800 leading-tight">Lista de Vistoria</h1>
+                <p class="text-xs text-slate-500 leading-tight">desenvolvido por Vitor</p>
+            </div>
+        </div>
+        
+        <!-- Progresso -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2 bg-green-50 px-4 py-2 rounded-lg border border-green-200 w-fit">
+                <i class="fa-solid fa-circle-check text-green-600"></i>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-800 text-sm">Progresso:</span>
+                    <span class="font-extrabold text-green-700 text-sm"><span id="feitos">0</span>/<span id="totalCarros">0</span></span>
+                    <span class="font-bold text-green-600 text-sm">-</span>
+                    <span class="font-extrabold text-green-600 text-sm" id="progressPercent">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTROS: Lado a lado na horizontal -->
+        <div class="flex gap-2 mb-3">
+            <button onclick="aplicarFiltro('todos')" id="filter-todos" class="filter-btn active">
+                <i class="fa-solid fa-list-ul mr-1"></i>Todos
+            </button>
+            <button onclick="aplicarFiltro('feito')" id="filter-feito" class="filter-btn">
+                <i class="fa-solid fa-check mr-1"></i>Feitos
+            </button>
+            <button onclick="aplicarFiltro('pendente')" id="filter-pendente" class="filter-btn">
+                <i class="fa-solid fa-clock mr-1"></i>Pendentes
+            </button>
+        </div>
+        
+        <!-- Barra de Progresso -->
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div id="progressBar" class="bg-gradient-to-r from-green-500 to-green-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Lista de Carros - 2 COLUNAS FIXAS -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-2.5">
+        <div class="columns-container">
+            <!-- COLUNA ESQUERDA: 8923 até 9412 -->
+            <div class="column">
+                <div class="column-card">
+                    <div class="column-title">Coluna 1 - 8923 a 9412</div>
+                    <div id="colunaEsquerda" class="cars-grid"></div>
+                </div>
+                <!-- Botão Reset embaixo da coluna 1, bem afastado -->
+                <div class="reset-container">
+                    <button onclick="abrirModalReset()" class="px-6 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg font-bold text-sm transition-all flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Resetar Sistema</span>
+                    </button>
+                </div>
+            </div>
+            <!-- COLUNA DIREITA: 70012 até 70423 -->
+            <div class="column">
+                <div class="column-card">
+                    <div class="column-title">Coluna 2 - 70012 a 70423</div>
+                    <div id="colunaDireita" class="cars-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast de Confirmação no TOPO DIREITO -->
+<div id="modalVistoria" style="display: none;" class="top-toast bg-white border-2 border-slate-200">
+    <div class="px-6 sm:px-7 py-6 sm:py-7">
+        <div class="flex items-center justify-between gap-5 flex-wrap">
+            <div class="flex items-center gap-4 flex-1 min-w-0">
+                <div id="modalVistoriaIcon" class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <i id="modalVistoriaIconSymbol" class="text-3xl"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div id="modalVistoriaTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5"></div>
+                    <div id="modalVistoriaText" class="text-base sm:text-lg text-slate-600"></div>
+                </div>
+            </div>
+            <div class="flex gap-3 flex-shrink-0">
+                <button onclick="fecharModalVistoria()" class="px-7 sm:px-8 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-xl transition-all text-lg whitespace-nowrap active:scale-95">
+                    Cancelar
+                </button>
+                <button onclick="confirmarVistoria()" class="px-7 sm:px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl transition-all text-lg whitespace-nowrap active:scale-95">
+                    <i class="fa-solid fa-check mr-2"></i>Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação Reset - continua no centro -->
+<div id="modalReset" style="display: none;" class="fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 modal-content">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-2xl"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-900">Deseja confirmar o reset do sistema?</h3>
+                <p class="text-xs text-slate-500">Esta ação não pode ser desfeita</p>
+            </div>
+        </div>
+        <p class="text-slate-600 text-sm mb-6">Todas as marcações de vistoria serão perdidas permanentemente.</p>
+        <div class="flex gap-3">
+            <button onclick="fecharModalReset()" class="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-all text-sm">
+                Cancelar
+            </button>
+            <button onclick="confirmarReset()" class="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition-all text-sm">
+                Confirmar Reset
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const coluna1 = [
+    '8923','8934','9001','9012','9023','9034','9045','9056','9067','9078','9089','9090','9101','9112',
+    '9123','9234','9245','9256','9267','9278','9289','9290','9301','9323','9334','9345','9356','9378',
+    '9389','9390','9401','9412'
+];
+
+const coluna2 = [
+    '70012','70023','70034','70045','70056','70067','70078','70089','70090','70101','70112','70123',
+    '70134','70145','70156','70167','70178','70189','70190','70201','70223','70234','70245','70267',
+    '70278','70289','70290','70301','70312','70323','70334','70345','70356','70367','70378','70389',
+    '70390','70401','70412','70423'
+];
+
+const carrosLista = [...coluna1, ...coluna2];
+
+let dadosCarros = {};
+let filtroAtual = 'todos';
+let carroSelecionado = null;
+
+function init() {
+    carregarDados();
+    renderizarCarros();
+    atualizarContadores();
+}
+
+function carregarDados() {
+    const saved = localStorage.getItem('vistoriador_v10');
+    if (saved) {
+        dadosCarros = JSON.parse(saved).carros || {};
+    }
+    
+    carrosLista.forEach(carro => {
+        if (!dadosCarros[carro]) {
+            dadosCarros[carro] = { status: 'pendente', timestamp: null };
+        }
+    });
+}
+
+function salvarDados() {
+    localStorage.setItem('vistoriador_v10', JSON.stringify({
+        carros: dadosCarros,
+        lastUpdated: new Date().toISOString()
+    }));
+}
+
+function criarBotaoCarro(carro) {
+    const dados = dadosCarros[carro];
+    const btn = document.createElement('button');
+    btn.className = `car-btn w-full border font-bold ${dados.status}`;
+    btn.onclick = () => abrirModalVistoria(carro);
+    btn.setAttribute('data-carro', carro);
+    btn.setAttribute('data-status', dados.status);
+    
+    if (dados.status === 'feito') {
+        btn.innerHTML = `<i class="fa-solid fa-check"></i>${carro}`;
+    } else {
+        btn.innerHTML = carro;
+    }
+    
+    return btn;
+}
+
+function renderizarCarros() {
+    const colunaEsq = document.getElementById('colunaEsquerda');
+    const colunaDir = document.getElementById('colunaDireita');
+    
+    colunaEsq.innerHTML = '';
+    colunaDir.innerHTML = '';
+    
+    coluna1.forEach(carro => {
+        colunaEsq.appendChild(criarBotaoCarro(carro));
+    });
+    
+    coluna2.forEach(carro => {
+        colunaDir.appendChild(criarBotaoCarro(carro));
+    });
+
+    aplicarFiltro(filtroAtual);
+}
+
+function abrirModalVistoria(carro) {
+    carroSelecionado = carro;
+    const dados = dadosCarros[carro];
+    const isFeito = dados.status === 'feito';
+    
+    const modal = document.getElementById('modalVistoria');
+    const icon = document.getElementById('modalVistoriaIcon');
+    const iconSymbol = document.getElementById('modalVistoriaIconSymbol');
+    const title = document.getElementById('modalVistoriaTitle');
+    const text = document.getElementById('modalVistoriaText');
+    
+    if (isFeito) {
+        icon.className = 'w-14 h-14 bg-orange-100 rounded-xl flex items-center justify-center flex-shrink-0';
+        iconSymbol.className = 'fa-solid fa-rotate-left text-orange-600 text-3xl';
+        title.textContent = 'Desmarcar Vistoria?';
+        text.textContent = `Remover marcação do carro ${carro}`;
+    } else {
+        icon.className = 'w-14 h-14 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0';
+        iconSymbol.className = 'fa-solid fa-clipboard-check text-green-600 text-3xl';
+        title.textContent = 'Confirmar Vistoria?';
+        text.textContent = `Confirmar vistoria do carro ${carro}`;
+    }
+    
+    modal.style.display = 'block';
+    document.body.classList.add('modal-active');
+    if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function fecharModalVistoria() {
+    document.getElementById('modalVistoria').style.display = 'none';
+    document.body.classList.remove('modal-active');
+    carroSelecionado = null;
+}
+
+function confirmarVistoria() {
+    if (!carroSelecionado) return;
+    
+    const carro = carroSelecionado;
+    
+    if (dadosCarros[carro].status === 'feito') {
+        dadosCarros[carro].status = 'pendente';
+        dadosCarros[carro].timestamp = null;
+    } else {
+        dadosCarros[carro].status = 'feito';
+        dadosCarros[carro].timestamp = new Date().toISOString();
+    }
+    
+    salvarDados();
+    
+    const btn = document.querySelector(`[data-carro="${carro}"]`);
+    if (btn) {
+        const novoStatus = dadosCarros[carro].status;
+        btn.className = `car-btn w-full border font-bold ${novoStatus}`;
+        btn.setAttribute('data-status', novoStatus);
+        
+        if (novoStatus === 'feito') {
+            btn.innerHTML = `<i class="fa-solid fa-check"></i>${carro}`;
+        } else {
+            btn.innerHTML = carro;
+        }
+    }
+    
+    atualizarContadores();
+    aplicarFiltro(filtroAtual);
+    fecharModalVistoria();
+    
+    if (navigator.vibrate) navigator.vibrate(20);
+}
+
+function aplicarFiltro(filtro) {
+    filtroAtual = filtro;
+    
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.getElementById(`filter-${filtro}`).classList.add('active');
+    
+    document.querySelectorAll('[data-carro]').forEach(btn => {
+        const status = btn.getAttribute('data-status');
+        
+        if (filtro === 'todos') {
+            btn.classList.remove('hidden-car');
+        } else if (filtro === status) {
+            btn.classList.remove('hidden-car');
+        } else {
+            btn.classList.add('hidden-car');
+        }
+    });
+}
+
+function atualizarContadores() {
+    const total = carrosLista.length;
+    const feitos = carrosLista.filter(c => dadosCarros[c].status === 'feito').length;
+    
+    const percent = total > 0 ? Math.round((feitos / total) * 100) : 0;
+    
+    document.getElementById('totalCarros').textContent = total;
+    document.getElementById('feitos').textContent = feitos;
+    document.getElementById('progressPercent').textContent = percent + '%';
+    document.getElementById('progressBar').style.width = percent + '%';
+}
+
+function abrirModalReset() {
+    document.getElementById('modalReset').style.display = 'flex';
+}
+
+function fecharModalReset() {
+    document.getElementById('modalReset').style.display = 'none';
+}
+
+function confirmarReset() {
+    carrosLista.forEach(carro => {
+        dadosCarros[carro] = { status: 'pendente', timestamp: null };
+    });
+    salvarDados();
+    renderizarCarros();
+    atualizarContadores();
+    fecharModalReset();
+}
+
+document.getElementById('modalReset').addEventListener('click', function(e) {
+    if (e.target === this) fecharModalReset();
+});
+
+init();
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
